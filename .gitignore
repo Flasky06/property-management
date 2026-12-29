@@ -1,0 +1,12 @@
+# Local tools and editor files
+.claude/
+.vs/
+*.user
+
+# Local settings and secrets
+.env
+.env.*
+appsettings.*.local.json
+
+# For the frontend, when it comes
+node_modules/
