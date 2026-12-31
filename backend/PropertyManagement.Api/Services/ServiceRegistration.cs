@@ -43,5 +43,8 @@ public static class ServiceRegistration
         .AddScoped<IInvoiceService, InvoiceService>()
         .AddScoped<IPaymentService, PaymentService>()
         .AddScoped<IWriteOffService, WriteOffService>()
-        .AddScoped<IRentAccountService, RentAccountService>();
+        .AddScoped<IRentAccountService, RentAccountService>()
+        .AddScoped<IMessageTemplateService, MessageTemplateService>()
+        .AddScoped<AudienceReader>()
+        .AddScoped<INotificationService, NotificationService>();
 }

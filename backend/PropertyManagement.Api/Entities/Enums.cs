@@ -76,3 +76,15 @@ public enum AdjustmentKind { Percentage, Amount }
 /// <summary>Worked out from the payments, never stored.</summary>
 /// <summary>WrittenOff means nothing is left to pay, although not all of it was paid.</summary>
 public enum InvoiceStatus { Unpaid, PartlyPaid, Overdue, Paid, WrittenOff, Void }
+
+// Notifications
+
+/// <summary>What a message is for. It decides which fields its wording may use, and whether a second person approves it.</summary>
+public enum MessageKind { Welcome, GeneralNotice, PaymentMethodChange }
+
+public enum AudienceType { Party, Property, AllTenants }
+
+public enum NotificationStatus { AwaitingApproval, Released, Void }
+
+/// <summary>Recorded means handed over for sending. With no email or text provider yet, nothing reaches anyone.</summary>
+public enum DeliveryStatus { Waiting, Recorded, Failed }

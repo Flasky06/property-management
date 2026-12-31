@@ -25,15 +25,20 @@ public sealed class RoleService(
         [
             Permissions.PartiesView, Permissions.PartiesManage, Permissions.PropertiesView, Permissions.PropertiesManage,
             Permissions.PricesManage, Permissions.LeasesView, Permissions.LeasesManage, Permissions.BillingView, Permissions.BillingManage,
-            Permissions.UtilitiesManage,
+            Permissions.UtilitiesManage, Permissions.MessagesView, Permissions.MessagesWrite, Permissions.MessagesSend,
         ]),
         ("Accountant",
         [
             Permissions.PartiesView, Permissions.PropertiesView, Permissions.PricesManage, Permissions.LeasesView,
             Permissions.BillingView, Permissions.BillingManage, Permissions.UtilitiesManage,
+            Permissions.MessagesView,
         ]),
         ("Caretaker", [Permissions.PropertiesView, Permissions.UtilitiesManage]),
-        ("Viewer", [Permissions.PartiesView, Permissions.PropertiesView, Permissions.LeasesView, Permissions.BillingView]),
+        ("Viewer",
+        [
+            Permissions.PartiesView, Permissions.PropertiesView, Permissions.LeasesView, Permissions.BillingView,
+            Permissions.MessagesView,
+        ]),
     ];
 
     public async Task<IReadOnlyList<RoleResponse>> ListAsync(CancellationToken cancellationToken) =>

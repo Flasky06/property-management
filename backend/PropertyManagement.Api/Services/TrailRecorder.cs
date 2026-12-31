@@ -110,6 +110,8 @@ public sealed class TrailRecorder(ITrailRepository trail, TrailActor actor, Time
         UtilityBill bill => $"{bill.UnitNumber} {bill.ChargeName}",
         Document document => document.FileName,
         Invitation invitation => invitation.SentTo,
+        MessageTemplate template => template.Name,
+        Notification notification => notification.TemplateName,
         PlatformInvoice invoice => invoice.ClientName,
         _ => null,
     };

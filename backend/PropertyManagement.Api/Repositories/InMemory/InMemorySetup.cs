@@ -37,7 +37,9 @@ public static class InMemorySetup
         .AddScoped<ILeaseRepository, InMemoryLeaseRepository>()
         .AddScoped<IInvoiceRepository, InMemoryInvoiceRepository>()
         .AddScoped<IPaymentRepository, InMemoryPaymentRepository>()
-        .AddScoped<IWriteOffRepository, InMemoryWriteOffRepository>();
+        .AddScoped<IWriteOffRepository, InMemoryWriteOffRepository>()
+        .AddScoped<IMessageTemplateRepository, InMemoryMessageTemplateRepository>()
+        .AddScoped<INotificationRepository, InMemoryNotificationRepository>();
 
     /// <summary>Adds the test accounts from the DevelopmentAccounts setting, so there is someone to sign in as.</summary>
     public static async Task AddStartingDataAsync(IServiceProvider services, IConfiguration configuration)

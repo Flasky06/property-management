@@ -59,6 +59,17 @@ Carry on from the signed lease above:
 
 Deposits and late penalties are not charged yet.
 
+## Try a message
+
+Signed in as `Administrator`, with a tenant on a signed lease:
+
+1. `POST /api/v1/message-templates` with a `name`, a `kind` and the wording: `smsText`, or `subject` and `emailText`, or both. `GET /api/v1/message-templates/fields` lists what you can write, such as `{{firstName}}`.
+2. `POST /api/v1/notifications/preview` with the `templateId`, the `channels` (`Email`, `Sms`) and an `audience`: `Party` with a `partyId`, `Property` with a `propertyId`, or `AllTenants`.
+3. `POST /api/v1/notifications` with the same, plus the `confirmationCode` from the preview.
+4. `GET /api/v1/notifications` is the history. Nothing is really sent: read the messages at `GET /development/messages`.
+
+A `PaymentMethodChange` waits until a second user calls `POST /api/v1/notifications/{notificationId}/approve`.
+
 ## Void, not delete
 
 There are no delete endpoints. `POST …/void` with a `reason` keeps the record, marked with who, when and why. Add `?includeVoided=true` to a list to see voided records.

@@ -27,6 +27,15 @@ public static class Permissions
     /// <summary>Enter meter readings and other utility bills, and void them.</summary>
     public const string UtilitiesManage = "utilities.manage";
 
+    /// <summary>See the message templates, and what was sent to whom.</summary>
+    public const string MessagesView = "messages.view";
+
+    /// <summary>Write message templates. Separate from sending them.</summary>
+    public const string MessagesWrite = "messages.write";
+
+    /// <summary>Send messages, and approve those another person made.</summary>
+    public const string MessagesSend = "messages.send";
+
     public const string SettingsManage = "settings.manage";
     public const string UsersManage = "users.manage";
 
@@ -37,6 +46,6 @@ public static class Permissions
     [
         PartiesView, PartiesManage, PropertiesView, PropertiesManage, PricesManage,
         LeasesView, LeasesManage, BillingView, BillingManage, BillingWriteOff, UtilitiesManage,
-        SettingsManage, UsersManage, TrailView,
+        MessagesView, MessagesWrite, MessagesSend, SettingsManage, UsersManage, TrailView,
     ];
 }
