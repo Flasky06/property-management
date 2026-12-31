@@ -5,7 +5,7 @@ Status: **draft for review**. Date: 2026-12-29.
 | Document | Covers |
 |---|---|
 | 1. Architecture specification (this file) | Stack, layers, organization isolation, security, build order |
-| [2. Database design](02-database-erd.md) | Tables, keys, relationships, database guards, section 26 coverage. **Parked until stage 5** |
+| [2. Database design](02-database-erd.md) | Tables, column types, keys, database guards, section 26 coverage. **Written, for review** |
 | 3. Remaining financial rules | How deposits, late penalties, refunds and journals are calculated. **Not written yet.** Invoices, payments and arrears are in section 4 here |
 
 This design is based on section 26 of the requirements and the decisions agreed on 2026-12-29. Sections 1–25 have not been seen. Section 11 lists the points they could change.
@@ -136,7 +136,7 @@ Features are grouped by name within each layer, not split into separate projects
 | **Leases** | Drafts, signed terms, changes, rent increases, ending, and which rooms are occupied | Built |
 | **Billing** | Rent invoices, payments, arrears, history of rooms and tenants | Built |
 | | Deposits, penalties, credit notes, refunds, journal | Waiting for document 3 |
-| **Notifications** | Message templates, sending by email and SMS, delivery history | Outlined in section 7 |
+| **Notifications** | Message templates, sending by email and SMS, delivery history | Built, except real sending |
 
 The line between Leasing and Billing matters most. **Leasing works out what the contract says is due. Billing turns that into money owed and records what was paid.** Billing never sees an escalation or a rent-free period, only a schedule row with an amount.
 
@@ -408,7 +408,7 @@ One shared database, with `OrganizationId` on every organization-owned row. One 
 |---|---|---|---|
 | 1. Session | The active organization is stored with the user's session, and membership is checked on every request. The API never takes it from a URL, body or header, except when a user asks to switch to another of their own organizations. | A user editing a request | Built |
 | 2. Repositories | Each repository shows and saves only the current organization's records. With no organization set, it fails instead of returning everything. | Mistakes in services | Built |
-| 3. Composite keys | Every primary key is `(OrganizationId, Id)` and every foreign key includes both. | A row in A pointing to a row in B, from any source | Database stage |
+| 3. Composite keys | Every primary key is `(OrganizationId, Id)`. Foreign keys, which only join a child to its parent, include both. | A child row of one client under another's record | Database stage |
 | 4. SQL Server row-level security | The database filters reads and blocks writes using the organization set on the connection. If none is set, no rows are returned. | A forgotten `WHERE` in hand-written SQL, and reports | Database stage |
 
 **Layer 4 matters more without Entity Framework,** because no tool adds the organization filter to each query. The API must not hold real data until layers 3 and 4 exist.
@@ -469,7 +469,7 @@ Not decided: whether the amount should be worked out automatically (a monthly fe
 
 | Missing | Why it matters |
 |---|---|
-| **A real email and SMS service** | Invitations are recorded, not sent |
+| **A real email and SMS service** | Invitations and messages are recorded, not sent |
 | **"Forgot password"** | Only an administrator can reset a password today, and not for someone who uses several organizations. If a client's only administrator forgets theirs, nobody can let them back in |
 | **Freeing an email or number typed into the wrong account** | Its real owner cannot use it until that account is corrected, and there is no tool for that yet |
 | Changing your own name or mobile number | A mistyped number cannot be corrected yet |
@@ -497,23 +497,29 @@ Needed before real use: virus scanning, encrypted storage, and a rule for how lo
 
 ### Notifications
 
-Agreed on 2026-12-29: each client writes its own messages, sent by **email or SMS**. This is an outline to check. Only invitations are built, and they are recorded instead of sent.
+Agreed on 2026-12-29: each client writes its own messages, sent by **email or SMS**. Built on 2026-12-31, except real sending: every message is recorded, and nothing reaches anyone until a provider is chosen.
 
 | Part | What it does |
 |---|---|
-| **Templates** | The organization's own wording for each kind of message, with fields such as `{{firstName}}` and `{{amountDue}}`. Separate wording for email and SMS |
-| **Kinds** | Welcome, general notice, change of payment method, and later rent reminder, receipt, penalty and lease renewal |
-| **Audience** | One person, a property, or all tenants |
-| **Sending** | Queued and sent in the background, with retries. A failed message never undoes the work that caused it |
-| **History** | Who was sent what, when, by which channel, and whether it was delivered |
+| **Templates** | The organization's own wording, with separate text for email and SMS. Voided, not deleted |
+| **Kinds** | Welcome, general notice and change of payment method. Later: rent reminder, receipt, penalty and lease renewal |
+| **Fields** | `{{firstName}}`, `{{name}}`, `{{organizationName}}`, `{{propertyName}}`, `{{unitName}}`, `{{leaseNumber}}`, and for a welcome `{{startDate}}` and `{{dueDay}}` |
+| **Audience** | One tenant or other party, the tenants of one property, or all tenants. Tenants are those on a signed lease that has not ended. Each person gets one message, however many rooms they rent |
+| **Preview** | The number of people, emails, texts and SMS parts, one sample of each, and who has no address or number. It gives a confirmation code |
+| **Sending** | Needs that code, so only what was previewed goes out. An `Idempotency-Key` stops it going twice. A failed message is marked and the others carry on |
+| **History** | Who was sent what, when and by which channel. Filter by tenant, kind or status. The exact words are kept |
 
 Rules:
 
-- A template can only use fields allowed for its kind, checked when it is saved, so a message never goes out with a blank or someone else's details.
-- Before a message goes to many people, the sender sees the number of recipients, a sample and, for SMS, the number of parts to be charged.
-- **A change of payment method needs a second person to approve it.** Fake "pay to this new account" messages are a common fraud, and one stolen password should not be enough to send one.
-- Writing templates and sending them are separate permissions.
-- Outside production, messages are recorded but never sent.
+- A template can only use fields allowed for its kind, checked when it is saved.
+- If one person has nothing for a field, such as no lease for `{{unitName}}`, nothing is sent and the answer names them.
+- **A change of payment method needs a second person to approve it.** It waits, and can be stopped, until then. Fake "pay to this new account" messages are a common fraud.
+- `messages.view`, `messages.write` and `messages.send` are separate permissions. Property managers have all three, accountants and viewers can view, and caretakers have none.
+- The user trail says that messages were sent, without the phone numbers, addresses or text.
+
+**What the second approval does not stop.** Someone with an administrator's password can add a second user, or put the same words in a general notice. Multi-factor sign-in and an alert to the owner would help.
+
+Not built: real sending, a background queue with retries, delivery reports, and messages sent automatically (such as a welcome when a lease is signed).
 
 To choose: the email service, the SMS provider, and whether each organization has its own sender name.
 
@@ -554,11 +560,12 @@ A void is for a mistake. Money given back to a tenant is a refund, which is a re
 | Record | Rule | Enforced by |
 |---|---|---|
 | Signed lease terms and everything under them | Never updated or deleted. A change is a new version. | Database trigger |
-| Charge rates | Added to, never changed | API login has no update or delete permission |
-| Invoices, credit notes, payments, allocations, journal | Never deleted, and amounts never change. Corrections and voids are new, opposite records. | API login has no delete permission, and can update only the void details |
-| Rent schedule rows | Recalculated freely until invoiced, then frozen | Database trigger |
+| Invoices, payments, write-offs, utility bills | Never deleted, and amounts never change. A mistake is voided. | API login has no delete permission, and can update only the void details |
+| User trail | Added to, never changed | API login has no update or delete permission |
 | One invoice for each lease and month | Running billing twice cannot charge twice | Unique index, where not void |
-| Two leases on one unit at the same time | Refused when it is recorded as signed | Lock on the unit row, then an overlap check |
+| Two leases on one unit at the same time | Refused when it is recorded as signed | A lock on the client's changes inside the transaction, then an overlap check |
+
+Foreign keys join only a child to its parent, such as an invoice line to its invoice (agreed on 2026-12-31, to keep the database flexible). The API checks every other link before saving.
 
 ### Two people at once
 
@@ -667,9 +674,9 @@ Changed on 2026-12-29: the backend comes before the database, and controllers an
 | 1. Architecture specification | This document | Draft for review |
 | 2. Parties and Properties | Models, services, endpoints and tests, with storage in memory | **Built** |
 | 3. Sign-in, onboarding and documents | Users, roles, clients, invitations, uploads, isolation in the API | **Built**, except the lists in sections 6 and 7 |
-| 4. Leases, Billing, Notifications | The same layers, still in memory | Leases, utility bills, invoices, payments, arrears and write-offs are **built**. Deposits and penalties need document 3. Notifications are next |
-| 5. Database design | Document 2, corrected to match the finished models | |
-| 6. Data access | SQL Server repositories, tables and database guards | |
+| 4. Leases, Billing, Notifications | The same layers, still in memory | Leases, utility bills, invoices, payments, arrears and write-offs are **built**. Deposits and penalties need document 3. Notifications are **built**, except real sending |
+| 5. Database design | Document 2, corrected to match the finished models | **Written**, for review |
+| 6. Data access | SQL Server repositories, tables and database guards | Table script written. Repositories and guards not started |
 | 7. Frontend | React client | |
 
 Two things follow from this order:
